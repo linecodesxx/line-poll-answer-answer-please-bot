@@ -78,7 +78,15 @@ struct TrackedPoll {
     message_id: i32,
     voters: HashSet<u64>,
     #[serde(default)]
+    created_at: Option<i64>,
+    #[serde(default)]
     closes_at: Option<i64>,
+    #[serde(default)]
+    halfway_reminded: bool,
+    #[serde(default)]
+    ending_reminded: bool,
+    #[serde(default)]
+    next_reminder_at: Option<i64>,
 }
 
 #[derive(Clone)]
@@ -113,7 +121,7 @@ async fn main() -> Result<()> {
         .context("GROUP_CHAT_ID должен быть числом")?;
 
     let auto_remind_minutes = env::var("AUTO_REMIND_MINUTES")
-        .unwrap_or_else(|_| "60".to_string())
+        .unwrap_or_else(|_| "1".to_string())
         .parse::<u64>()
         .context("AUTO_REMIND_MINUTES должен быть числом")?;
 

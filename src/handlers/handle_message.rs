@@ -220,6 +220,15 @@ pub async fn handle_message(
     };
 
     let created_poll_id = created_poll.id.0.clone();
+    let created_at = sent_message.date.timestamp();
+    let closes_at = created_poll
+        .close_date
+        .map(|date| date.timestamp())
+        .or_else(|| {
+            created_poll
+                .open_period
+                .map(|period| created_at + i64::from(period.seconds()))
+        });
 
     {
         let mut app_state = state.lock().await;
@@ -230,14 +239,11 @@ pub async fn handle_message(
                 question: poll.question.clone(),
                 message_id: sent_message.id.0,
                 voters: HashSet::new(),
-                closes_at: created_poll
-                    .close_date
-                    .map(|date| date.timestamp())
-                    .or_else(|| {
-                        created_poll.open_period.map(|period| {
-                            sent_message.date.timestamp() + i64::from(period.seconds())
-                        })
-                    }),
+                created_at: Some(created_at),
+                closes_at,
+                halfway_reminded: false,
+                ending_reminded: false,
+                next_reminder_at: closes_at.is_none().then_some(created_at + 8 * 60 * 60),
             },
         );
         app_state.last_poll_id = Some(created_poll_id);
